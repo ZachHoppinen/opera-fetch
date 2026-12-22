@@ -53,10 +53,11 @@ jobs:
 
       - name: Live product tests
         # -s so the week seed and the area it chose land in the run log even on a
-        # pass, which is what makes a failure replayable.
+        # pass, which is what makes a failure replayable. -rs lists the skips, since an
+        # ASF outage skips (tests/outage.py) rather than fails.
         env:
           OPERA_FETCH_SEED: ${{ github.event.inputs.seed }}
-        run: pytest -v -s -m network
+        run: pytest -v -s -rs -m network
 
       - name: Report failure
         # A job that exceeds timeout-minutes reports as cancelled, not failed, so
