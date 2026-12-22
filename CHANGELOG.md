@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The weekly live tests skip when ASF or Earthdata is down (a 5xx, a timeout, no
+  connection) instead of reporting a regression. Rejected credentials still fail.
+
 - A stack whose dates switch between VV+VH and HH+HV is no longer reported as empty.
   Coverage and the check for a pass with any data looked only at the first polarization,
   so where T154 over Svalbard alternates modes, the HH dates read as unobserved: with

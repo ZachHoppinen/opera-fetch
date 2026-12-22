@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import xarray as xr
+from tests.outage import outage_reason
 
 from opera_fetch import filenames
 
@@ -110,3 +111,25 @@ def make_burst(west, north, columns=8, rows=6, times=2, track=49, direction="ASC
                    "direction": direction, "spacing": (dx, dy),
                    "footprint": ""}
     return stack.rio.write_crs(epsg)
+
+
+def _skip_when_down(item):
+    """Run one phase of a test, turning an ASF outage into a skip."""
+    try:
+        return (yield)
+    except Exception as err:
+        reason = outage_reason(err) if item.get_closest_marker("network") else None
+        if reason is None:
+            raise
+        pytest.skip(f"ASF or Earthdata is down: {reason}")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    # Setup as well as call: the live fixtures search and open granules themselves.
+    return (yield from _skip_when_down(item))
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    return (yield from _skip_when_down(item))

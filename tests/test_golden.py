@@ -172,18 +172,29 @@ def _plain(value):
 
 
 def _wkt(value):
-    """An outline rounded to the centimetre, or the string unchanged if it is not one.
+    """An outline rounded to the centimetre and put in one vertex order, or the string
+    unchanged if it is not one.
 
     A footprint is worked out through a coordinate transform, and PROJ's last bit is not
     the same on every platform: one digest recorded 39.09700465293075 and another
     ...76, which is a difference of about a nanometre and would fail a golden file on
     somebody else's machine forever.
+
+    Where a union starts its ring is GEOS's choice: 3.15 starts the same outline at another
+    vertex than 3.14 did. Rounded first, so the order cannot hang on that last bit.
     """
     if not value.startswith(("POLYGON", "MULTIPOLYGON")):
         return value
     import shapely.wkt
 
-    return shapely.wkt.dumps(shapely.wkt.loads(value), rounding_precision=7)
+    rounded = shapely.wkt.dumps(shapely.wkt.loads(value), rounding_precision=7)
+    return shapely.wkt.dumps(shapely.wkt.loads(rounded).normalize(), rounding_precision=7)
+
+
+def test_an_outline_reads_the_same_wherever_its_ring_starts():
+    square = "POLYGON ((0 0, 2 0, 2 1, 0 1, 0 0))"
+    assert _wkt(square) == _wkt("POLYGON ((2 1, 0 1, 0 0, 2 0, 2 1))")
+    assert _wkt(square) != _wkt("POLYGON ((0 0, 3 0, 3 1, 0 1, 0 0))")
 
 
 def compare(name, found):
